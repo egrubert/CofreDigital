@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy: #2c3e50;
+  --color-navy-dark: #1f2d3b;
+  --color-brand: #2563eb;
+  --color-brand-hover: #1d4ed8;
+  --color-canvas: #f5f5f5;
+  --color-surface: #ffffff;
+  --color-ink: #1e293b;
+  --color-muted: #52606d;
+  --color-border: #e2e8f0;
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  button, a, input, select, textarea {
+    outline-color: var(--color-brand);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Estilos limpos para visualização e edição do testamento digital */
+.vault-prose {
+  line-height: 1.7;
+  color: var(--color-ink);
+}
+
+.vault-prose h2 {
+  font-size: 1.35rem;
+  font-weight: 700;
+  margin: 1rem 0 0.5rem;
+  color: var(--color-navy);
+}
+
+.vault-prose h3 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  margin: 0.9rem 0 0.4rem;
+  color: var(--color-navy);
+}
+
+.vault-prose p {
+  margin: 0.5rem 0;
+}
+
+.vault-prose ul {
+  list-style: disc;
+  padding-left: 1.5rem;
+  margin: 0.5rem 0;
+}
+
+.vault-prose ol {
+  list-style: decimal;
+  padding-left: 1.5rem;
+  margin: 0.5rem 0;
+}

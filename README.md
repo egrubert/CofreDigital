@@ -1,11 +1,103 @@
-<div align="center">
+# CofreOnline
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Aplicação web de **cofre digital de documentos e testamento digital**, construída com foco em privacidade, controle de compartilhamento por regras de liberação e **operação 100% gratuita**.
 
-  <h1>Built with AI Studio</h2>
+## Principais Funcionalidades
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+- **Autenticação segura:** login com Google (pronto para uso) e fluxo de e-mail/senha via Firebase Authentication (com verificação de e-mail obrigatória para compartilhamentos e aprovações).
+- **Gestão de documentos:**
+  - Upload de arquivos (até `500 KB`, com **compressão automática de imagens no navegador** antes do envio).
+  - Editor de texto rico integrado para criar e editar notas e testamentos digitais com sanitização segura contra XSS.
+- **Compartilhamento controlado:** envio por e-mail (e CPF opcional) com permissões independentes de visualização e download.
+- **Regras de liberação:**
+  - `NONE`: acesso imediato aos destinatários.
+  - `DATE`: liberação automática a partir de data/hora programada.
+  - `ALL`: todos os aprovadores designados devem aprovar.
+  - `SOME`: quórum mínimo configurado de aprovações.
+- **Trilha de auditoria:** registro de uploads, edições, compartilhamentos, revogações, regras, aprovações, downloads e exclusões.
+- **Proteção ativa do plano gratuito:**
+  - Barra de uso individual em *Meus Documentos* (espaço e quantidade de documentos).
+  - Painel administrativo (`/admin` → aba *Cotas Gratuitas*) com monitoramento global e diário, histórico dos últimos 7 dias, recálculo de uso real e política editável com travas automáticas antes de atingir 100% da cota grátis.
+- **Privacidade administrativa:** administradores gerenciam usuários, metadados, moderação e cotas sem acessar o conteúdo privado dos documentos.
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## Arquitetura e Tecnologias (100% Free)
 
-</div>
+| Camada | Tecnologia |
+| --- | --- |
+| Frontend | React 19, TypeScript, Vite 8, Tailwind CSS 4 |
+| Roteamento & Ícones | React Router 7, Lucide React |
+| Banco de Dados | Cloud Firestore (Enterprise — plano gratuito Spark) |
+| Autenticação | Firebase Authentication |
+| Armazenamento de Arquivos | Base64 isolado em subcoleção do Firestore + compressão Canvas no navegador |
+
+## Estrutura do Repositório
+
+```text
+├── AGENTS.md                        # Regras permanentes para agentes e devs
+├── README.md                        # Visão geral e instruções do projeto
+├── documentos/
+│   ├── analisederequisitos.md       # Requisitos funcionais, não funcionais e regras
+│   ├── usecase.md                   # Atores e casos de uso detalhados
+│   └── futurasfuncionalidades.md    # Roadmap de melhorias gratuitas
+├── firebase-blueprint.json          # Esquema das coleções e validações
+├── firestore.rules                  # Regras de segurança do Firestore
+├── security_spec.md                 # Especificação de segurança
+└── src/
+    ├── App.tsx                      # Rotas públicas, protegidas e admin
+    ├── components/                  # Layout e ErrorBoundary
+    ├── contexts/AuthContext.tsx     # Sessão e permissões
+    ├── lib/                         # Firebase, vaultService, quotaService, validation
+    ├── pages/                       # Páginas da aplicação
+    └── types/vault.ts               # Tipagens TypeScript
+```
+
+## Rotas da Aplicação
+
+- `/` — Página inicial institucional.
+- `/auth` — Login e cadastro (Google ou e-mail/senha).
+- `/documents` — Cofre pessoal, envio de arquivos, barra de espaço gratuito, aprovações pendentes e compartilhados comigo.
+- `/documents/:id` — Detalhes, compartilhamento, configuração de regras de liberação e histórico de auditoria.
+- `/editor` — Editor digital de notas e testamentos.
+- `/profile` — Perfil do usuário (nome e CPF).
+- `/admin` — Painel administrativo (Usuários, Documentos, Cotas Gratuitas, Administradores e Atividades).
+
+## Como Executar Localmente
+
+1. Instale as dependências:
+   ```bash
+   npm install
+   ```
+2. Certifique-se de que o arquivo `firebase-applet-config.json` está presente na raiz (ou configure seu próprio projeto Firebase gratuito).
+3. Inicie em modo desenvolvimento:
+   ```bash
+   npm run dev
+   ```
+4. Verifique tipos e build de produção:
+   ```bash
+   npm run lint
+   npm run build
+   ```
+5. Valide as regras de segurança do Firestore:
+   ```bash
+   npx eslint firestore.rules
+   ```
+
+> **Observação sobre login por e-mail/senha:** o login com Google funciona imediatamente. Para habilitar também contas com e-mail e senha, ative o provedor **E-mail/senha** em *Authentication → Sign-in method* no Console do Firebase.
+
+## Gestão de Cotas Gratuitas
+
+Por padrão, o aplicativo opera com **metas seguras em 80%** dos limites gratuitos do Firestore:
+
+- Limite por arquivo: `500 KB` (imagens maiores são comprimidas no navegador).
+- Limite por usuário: `15` documentos e `5 MB`.
+- Limite global seguro: `800 MB` (abaixo de `1 GiB`).
+- Meta diária segura: `40.000` leituras/dia e `32.000` escritas/dia (reset à meia-noite no fuso do Pacífico).
+
+Todos esses parâmetros podem ser ajustados pelo administrador em `/admin` → **Cotas Gratuitas**.
+
+## Documentação Complementar
+
+- [Análise de Requisitos](./documentos/analisederequisitos.md)
+- [Casos de Uso](./documentos/usecase.md)
+- [Futuras Funcionalidades](./documentos/futurasfuncionalidades.md)
+- [Guia para Agentes](./AGENTS.md)

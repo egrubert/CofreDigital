@@ -1,0 +1,654 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Rede de segurança global: nega tudo por padrão
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ==================== HELPERS GLOBAIS ====================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn()
+        && request.auth.token.email is string
+        && request.auth.token.email_verified == true;
+    }
+
+    function authEmailLower() {
+      return request.auth.token.email.lower();
+    }
+
+    function hasAuthEmail() {
+      return isSignedIn() && request.auth.token.email is string;
+    }
+
+    // Administrador principal inicial (exige e-mail verificado contra spoofing)
+    function isBootstrappedAdmin() {
+      return isVerifiedEmail() && authEmailLower() == 'edinho_grubert@msn.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin()
+        || (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function emailKey(email) {
+      return email.lower().replace('[^a-z0-9]', '_');
+    }
+
+    function isValidEmail(val) {
+      return val is string && val.size() >= 3 && val.size() <= 200 && val.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    function isValidCpf(val) {
+      return val is string
+        && (
+          val == ''
+          || (val.size() == 11 && val.matches('^[0-9]{11}$'))
+          || (val.size() == 14 && val.matches('^[0-9]{3}\\.[0-9]{3}\\.[0-9]{3}-[0-9]{2}$'))
+        );
+    }
+
+    function isValidAdmin(data, adminUid) {
+      return data.keys().hasAll(['uid', 'email', 'name', 'role', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'name', 'role', 'createdAt'])
+        && isValidId(data.uid)
+        && data.uid == adminUid
+        && isValidEmail(data.email)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.role == 'admin'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidFreeTierConfig(data) {
+      return data.keys().hasAll([
+          'maxFileSizeBytes', 'maxDocsPerUser', 'maxBytesPerUser',
+          'maxGlobalBytes', 'dailyReadSoftCap', 'dailyWriteSoftCap',
+          'protectionEnabled', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'maxFileSizeBytes', 'maxDocsPerUser', 'maxBytesPerUser',
+          'maxGlobalBytes', 'dailyReadSoftCap', 'dailyWriteSoftCap',
+          'protectionEnabled', 'updatedAt'
+        ])
+        && data.maxFileSizeBytes is number && data.maxFileSizeBytes >= 10240 && data.maxFileSizeBytes <= 512000
+        && data.maxDocsPerUser is number && data.maxDocsPerUser >= 1 && data.maxDocsPerUser <= 100
+        && data.maxBytesPerUser is number && data.maxBytesPerUser >= 512000 && data.maxBytesPerUser <= 52428800
+        && data.maxGlobalBytes is number && data.maxGlobalBytes >= 10485760 && data.maxGlobalBytes <= 943718400
+        && data.dailyReadSoftCap is number && data.dailyReadSoftCap >= 1000 && data.dailyReadSoftCap <= 48000
+        && data.dailyWriteSoftCap is number && data.dailyWriteSoftCap >= 500 && data.dailyWriteSoftCap <= 38000
+        && data.protectionEnabled is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserQuota(data, userId) {
+      return data.keys().hasAll(['ownerId', 'storageBytes', 'documentsCount', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'storageBytes', 'documentsCount', 'updatedAt'])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.storageBytes is number && data.storageBytes >= 0 && data.storageBytes <= 52428800
+        && data.documentsCount is number && data.documentsCount >= 0 && data.documentsCount <= 200
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGlobalUsage(data) {
+      return data.keys().hasAll(['totalStorageBytes', 'totalDocuments', 'updatedAt'])
+        && data.keys().hasOnly(['totalStorageBytes', 'totalDocuments', 'updatedAt'])
+        && data.totalStorageBytes is number && data.totalStorageBytes >= 0 && data.totalStorageBytes <= 1073741824
+        && data.totalDocuments is number && data.totalDocuments >= 0 && data.totalDocuments <= 100000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDailyUsage(data, dateKey) {
+      return data.keys().hasAll(['dateKey', 'readsCount', 'writesCount', 'uploadsCount', 'updatedAt'])
+        && data.keys().hasOnly(['dateKey', 'readsCount', 'writesCount', 'uploadsCount', 'updatedAt'])
+        && dateKey is string && dateKey.size() == 10 && dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.dateKey == dateKey
+        && data.readsCount is number && data.readsCount >= 0 && data.readsCount <= 1000000
+        && data.writesCount is number && data.writesCount >= 0 && data.writesCount <= 1000000
+        && data.uploadsCount is number && data.uploadsCount >= 0 && data.uploadsCount <= 100000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUser(data, userId) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'cpf', 'authProvider', 'avatarUrl', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'name', 'email', 'cpf', 'authProvider', 'avatarUrl', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && isValidEmail(data.email)
+        && isValidCpf(data.cpf)
+        && data.authProvider in ['google', 'password']
+        && data.avatarUrl is string && data.avatarUrl.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVaultDocument(data) {
+      return data.keys().hasAll([
+          'ownerId', 'ownerName', 'ownerEmail', 'title', 'storageKind',
+          'fileName', 'mimeType', 'fileSize', 'contentSummary',
+          'ruleType', 'ruleStatus', 'releaseAt', 'requiredApprovals',
+          'approvedCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'ownerName', 'ownerEmail', 'title', 'storageKind',
+          'fileName', 'mimeType', 'fileSize', 'contentSummary',
+          'ruleType', 'ruleStatus', 'releaseAt', 'releaseAtTs', 'requiredApprovals',
+          'approvedCount', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 120
+        && isValidEmail(data.ownerEmail)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.storageKind in ['upload', 'editor']
+        && data.fileName is string && data.fileName.size() <= 255
+        && data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 120
+        && data.fileSize is number && data.fileSize >= 0 && data.fileSize <= 512000
+        && data.contentSummary is string && data.contentSummary.size() <= 240
+        && data.ruleType in ['NONE', 'ALL', 'SOME', 'DATE']
+        && data.ruleStatus in ['NONE', 'PENDING', 'RELEASED']
+        && data.releaseAt is string && data.releaseAt.size() <= 40
+        && (!('releaseAtTs' in data) || data.releaseAtTs is timestamp)
+        && data.requiredApprovals is number && data.requiredApprovals >= 0 && data.requiredApprovals <= 50
+        && data.approvedCount is number && data.approvedCount >= 0 && data.approvedCount <= 50
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDocumentContent(data) {
+      return data.keys().hasAll([
+          'ownerId', 'storageKind', 'contentHtml', 'fileBase64',
+          'mimeType', 'fileName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'storageKind', 'contentHtml', 'fileBase64',
+          'mimeType', 'fileName', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.storageKind in ['upload', 'editor']
+        && data.contentHtml is string && data.contentHtml.size() <= 250000
+        && data.fileBase64 is string && data.fileBase64.size() <= 700000
+        && data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 120
+        && data.fileName is string && data.fileName.size() <= 255
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidShare(data) {
+      return data.keys().hasAll([
+          'documentId', 'ownerId', 'ownerName', 'documentTitle',
+          'storageKind', 'fileName', 'mimeType', 'fileSize',
+          'recipientEmail', 'recipientCpf', 'canView', 'canDownload',
+          'ruleType', 'ruleStatus', 'releaseAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'documentId', 'ownerId', 'ownerName', 'documentTitle',
+          'storageKind', 'fileName', 'mimeType', 'fileSize',
+          'recipientEmail', 'recipientCpf', 'canView', 'canDownload',
+          'ruleType', 'ruleStatus', 'releaseAt', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.documentId)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 120
+        && data.documentTitle is string && data.documentTitle.size() >= 1 && data.documentTitle.size() <= 200
+        && data.storageKind in ['upload', 'editor']
+        && data.fileName is string && data.fileName.size() <= 255
+        && data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 120
+        && data.fileSize is number && data.fileSize >= 0 && data.fileSize <= 512000
+        && isValidEmail(data.recipientEmail)
+        && isValidCpf(data.recipientCpf)
+        && data.canView is bool
+        && data.canDownload is bool
+        && data.ruleType in ['NONE', 'ALL', 'SOME', 'DATE']
+        && data.ruleStatus in ['NONE', 'PENDING', 'RELEASED']
+        && data.releaseAt is string && data.releaseAt.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidApprovalCreate(data) {
+      return data.keys().hasAll([
+          'documentId', 'ownerId', 'ownerName', 'documentTitle',
+          'approverEmail', 'approverCpf', 'ruleType', 'requiredApprovals',
+          'approved', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'documentId', 'ownerId', 'ownerName', 'documentTitle',
+          'approverEmail', 'approverCpf', 'ruleType', 'requiredApprovals',
+          'approved', 'approvedAt', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.documentId)
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 120
+        && data.documentTitle is string && data.documentTitle.size() >= 1 && data.documentTitle.size() <= 200
+        && isValidEmail(data.approverEmail)
+        && isValidCpf(data.approverCpf)
+        && data.ruleType in ['ALL', 'SOME']
+        && data.requiredApprovals is number && data.requiredApprovals >= 1 && data.requiredApprovals <= 50
+        && data.approved is bool
+        && (!('approvedAt' in data) || data.approvedAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidApprovalUpdate(data) {
+      return data.keys().hasAll([
+          'documentId', 'ownerId', 'ownerName', 'documentTitle',
+          'approverEmail', 'approverCpf', 'ruleType', 'requiredApprovals',
+          'approved', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'documentId', 'ownerId', 'ownerName', 'documentTitle',
+          'approverEmail', 'approverCpf', 'ruleType', 'requiredApprovals',
+          'approved', 'approvedAt', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.documentId)
+        && isValidId(data.ownerId)
+        && data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 120
+        && data.documentTitle is string && data.documentTitle.size() >= 1 && data.documentTitle.size() <= 200
+        && isValidEmail(data.approverEmail)
+        && isValidCpf(data.approverCpf)
+        && data.ruleType in ['ALL', 'SOME']
+        && data.requiredApprovals is number && data.requiredApprovals >= 1 && data.requiredApprovals <= 50
+        && data.approved is bool
+        && (!('approvedAt' in data) || data.approvedAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll(['ownerId', 'actorId', 'actorName', 'documentId', 'action', 'details', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'actorId', 'actorName', 'documentId', 'action', 'details', 'createdAt'])
+        && isValidId(data.ownerId)
+        && isValidId(data.actorId)
+        && data.actorId == request.auth.uid
+        && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 120
+        && isValidId(data.documentId)
+        && data.action in [
+          'UPLOAD', 'CREATE_NOTE', 'UPDATE_NOTE', 'SHARE', 'REVOKE_SHARE',
+          'CREATE_RULE', 'RELEASE_RULE', 'APPROVE', 'DOWNLOAD', 'DELETE'
+        ]
+        && data.details is string && data.details.size() <= 300
+        && data.createdAt is timestamp;
+    }
+
+    function isShareAuthorizedForContent(docId) {
+      let sharePath = /databases/$(database)/documents/shares/$(docId + '__' + emailKey(authEmailLower()));
+      let docPath = /databases/$(database)/documents/documents/$(docId);
+      return isVerifiedEmail()
+        && exists(sharePath)
+        && get(sharePath).data.recipientEmail == authEmailLower()
+        && (get(sharePath).data.canView == true || get(sharePath).data.canDownload == true)
+        && exists(docPath)
+        && (
+          get(docPath).data.ruleStatus == 'NONE'
+          || get(docPath).data.ruleStatus == 'RELEASED'
+          || (
+            get(docPath).data.ruleType == 'DATE'
+            && 'releaseAtTs' in get(docPath).data
+            && request.time >= get(docPath).data.releaseAtTs
+          )
+        );
+    }
+
+    // ==================== ADMINS (GOVERNANÇA RBAC) ====================
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(adminUid)
+        && isValidAdmin(incoming(), adminUid)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(adminUid);
+    }
+
+    // ==================== SYSTEM CONFIG (POLÍTICA GRATUITA) ====================
+    match /systemConfig/{configId} {
+      allow get: if isSignedIn() && isValidId(configId) && configId == 'freeTier';
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && isValidId(configId)
+        && configId == 'freeTier'
+        && isValidFreeTierConfig(incoming())
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // ==================== USER QUOTAS (USO INDIVIDUAL) ====================
+    match /userQuotas/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && (request.auth.uid == userId || isAdmin())
+        && isValidUserQuota(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && (request.auth.uid == userId || isAdmin())
+        && isValidUserQuota(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['storageBytes', 'documentsCount', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // ==================== SYSTEM USAGE (CONTADOR GLOBAL DE ESPAÇO) ====================
+    match /systemUsage/{usageId} {
+      allow get: if isSignedIn() && isValidId(usageId) && usageId == 'global';
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidId(usageId)
+        && usageId == 'global'
+        && isValidGlobalUsage(incoming())
+        && (
+          isAdmin()
+          || (
+            incoming().totalStorageBytes <= 512000
+            && incoming().totalDocuments <= 1
+          )
+        )
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(usageId)
+        && usageId == 'global'
+        && isValidGlobalUsage(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['totalStorageBytes', 'totalDocuments', 'updatedAt'])
+        && (
+          isAdmin()
+          || (
+            (incoming().totalStorageBytes - existing().totalStorageBytes) <= 512000
+            && (existing().totalStorageBytes - incoming().totalStorageBytes) <= 512000
+            && (incoming().totalDocuments - existing().totalDocuments) <= 1
+            && (existing().totalDocuments - incoming().totalDocuments) <= 1
+          )
+        );
+      allow delete: if false;
+    }
+
+    // ==================== USAGE DAILY (CONTADOR DIÁRIO DE COTA) ====================
+    match /usageDaily/{dateKey} {
+      allow get: if isSignedIn() && dateKey.size() == 10 && dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+      allow list: if isAdmin();
+      allow create: if isSignedIn()
+        && isValidDailyUsage(incoming(), dateKey)
+        && incoming().readsCount <= 50
+        && incoming().writesCount <= 50
+        && incoming().uploadsCount <= 5
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidDailyUsage(incoming(), dateKey)
+        && incoming().dateKey == existing().dateKey
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['readsCount', 'writesCount', 'uploadsCount', 'updatedAt'])
+        && incoming().readsCount >= existing().readsCount
+        && incoming().writesCount >= existing().writesCount
+        && incoming().uploadsCount >= existing().uploadsCount
+        && (incoming().readsCount - existing().readsCount) <= 100
+        && (incoming().writesCount - existing().writesCount) <= 100
+        && (incoming().uploadsCount - existing().uploadsCount) <= 5;
+      allow delete: if false;
+    }
+
+    // ==================== USERS (PII ESTRITAMENTE PRIVADA + ADMIN) ====================
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && hasAuthEmail()
+        && isValidUser(incoming(), userId)
+        && incoming().email == authEmailLower()
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && isValidUser(incoming(), userId)
+        && request.auth.uid == userId
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().authProvider == existing().authProvider
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'cpf', 'avatarUrl', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // ==================== DOCUMENTS (METADADOS LEVES) ====================
+    match /documents/{docId} {
+      allow get: if isSignedIn()
+        && isValidId(docId)
+        && (
+          existing().ownerId == request.auth.uid
+          || isAdmin()
+          || (
+            isVerifiedEmail()
+            && exists(/databases/$(database)/documents/shares/$(docId + '__' + emailKey(authEmailLower())))
+            && get(/databases/$(database)/documents/shares/$(docId + '__' + emailKey(authEmailLower()))).data.recipientEmail == authEmailLower()
+          )
+        );
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn()
+        && isValidId(docId)
+        && hasAuthEmail()
+        && isValidVaultDocument(incoming())
+        && incoming().ownerEmail == authEmailLower()
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(docId)
+        && isValidVaultDocument(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().ownerEmail == existing().ownerEmail
+        && incoming().storageKind == existing().storageKind
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'contentSummary', 'fileSize', 'updatedAt'
+          ])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'ruleType', 'ruleStatus', 'releaseAt', 'releaseAtTs',
+            'requiredApprovals', 'approvedCount', 'updatedAt'
+          ])
+        );
+      allow delete: if isSignedIn()
+        && isValidId(docId)
+        && (existing().ownerId == request.auth.uid || isAdmin());
+
+      // Subcoleção isolada para conteúdo HTML ou base64 <= 500 KB (privada ao titular/destinatário autorizado)
+      match /content/{contentId} {
+        allow get: if isSignedIn()
+          && isValidId(docId)
+          && isValidId(contentId)
+          && contentId == 'main'
+          && (
+            existing().ownerId == request.auth.uid
+            || isShareAuthorizedForContent(docId)
+          );
+        allow list: if false;
+        allow create: if isSignedIn()
+          && isValidId(docId)
+          && isValidId(contentId)
+          && contentId == 'main'
+          && isValidDocumentContent(incoming())
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/documents/$(docId))
+          && getAfter(/databases/$(database)/documents/documents/$(docId)).data.ownerId == request.auth.uid;
+        allow update: if isSignedIn()
+          && isValidId(docId)
+          && isValidId(contentId)
+          && contentId == 'main'
+          && isValidDocumentContent(incoming())
+          && existing().ownerId == request.auth.uid
+          && incoming().ownerId == existing().ownerId
+          && incoming().storageKind == existing().storageKind
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'contentHtml', 'fileBase64', 'mimeType', 'fileName', 'updatedAt'
+          ]);
+        allow delete: if isSignedIn()
+          && isValidId(docId)
+          && isValidId(contentId)
+          && (existing().ownerId == request.auth.uid || isAdmin());
+      }
+    }
+
+    // ==================== SHARES (COMPARTILHAMENTOS ISOLADOS) ====================
+    match /shares/{shareId} {
+      allow get: if isSignedIn()
+        && isValidId(shareId)
+        && (
+          existing().ownerId == request.auth.uid
+          || isAdmin()
+          || (isVerifiedEmail() && existing().recipientEmail == authEmailLower())
+        );
+      allow list: if isSignedIn()
+        && (
+          existing().ownerId == request.auth.uid
+          || isAdmin()
+          || (isVerifiedEmail() && existing().recipientEmail == authEmailLower())
+        );
+      allow create: if isSignedIn()
+        && isValidId(shareId)
+        && isValidShare(incoming())
+        && shareId == incoming().documentId + '__' + emailKey(incoming().recipientEmail)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/documents/$(incoming().documentId))
+        && get(/databases/$(database)/documents/documents/$(incoming().documentId)).data.ownerId == request.auth.uid;
+      allow update: if isSignedIn()
+        && isValidId(shareId)
+        && isValidShare(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().documentId == existing().documentId
+        && incoming().recipientEmail == existing().recipientEmail
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'canView', 'canDownload', 'recipientCpf', 'updatedAt'
+          ])
+          || incoming().diff(existing()).affectedKeys().hasOnly([
+            'documentTitle', 'ruleType', 'ruleStatus', 'releaseAt', 'updatedAt'
+          ])
+        );
+      allow delete: if isSignedIn()
+        && isValidId(shareId)
+        && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // ==================== APPROVALS (APROVAÇÕES DE REGRAS) ====================
+    match /approvals/{approvalId} {
+      allow get: if isSignedIn()
+        && isValidId(approvalId)
+        && (
+          existing().ownerId == request.auth.uid
+          || isAdmin()
+          || (isVerifiedEmail() && existing().approverEmail == authEmailLower())
+        );
+      allow list: if isSignedIn()
+        && (
+          existing().ownerId == request.auth.uid
+          || isAdmin()
+          || (isVerifiedEmail() && existing().approverEmail == authEmailLower())
+        );
+      allow create: if isSignedIn()
+        && isValidId(approvalId)
+        && isValidApprovalCreate(incoming())
+        && approvalId == incoming().documentId + '__' + emailKey(incoming().approverEmail)
+        && incoming().approved == false
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/documents/$(incoming().documentId))
+        && get(/databases/$(database)/documents/documents/$(incoming().documentId)).data.ownerId == request.auth.uid;
+      allow update: if isSignedIn()
+        && isValidId(approvalId)
+        && isValidApprovalUpdate(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().documentId == existing().documentId
+        && incoming().approverEmail == existing().approverEmail
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'documentTitle', 'approverCpf', 'ruleType', 'requiredApprovals', 'updatedAt'
+            ])
+          )
+          || (
+            isVerifiedEmail()
+            && existing().approverEmail == authEmailLower()
+            && existing().approved == false
+            && incoming().approved == true
+            && incoming().approvedAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'approved', 'approvedAt', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isSignedIn()
+        && isValidId(approvalId)
+        && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // ==================== ACTIVITY LOGS (AUDITORIA) ====================
+    match /activityLogs/{logId} {
+      allow get: if isSignedIn()
+        && isValidId(logId)
+        && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn()
+        && isValidId(logId)
+        && isValidActivityLog(incoming())
+        && incoming().createdAt == request.time
+        && (
+          incoming().ownerId == request.auth.uid
+          || (
+            isVerifiedEmail()
+            && incoming().action == 'APPROVE'
+            && exists(/databases/$(database)/documents/approvals/$(incoming().documentId + '__' + emailKey(authEmailLower())))
+            && get(/databases/$(database)/documents/approvals/$(incoming().documentId + '__' + emailKey(authEmailLower()))).data.ownerId == incoming().ownerId
+          )
+          || (
+            isVerifiedEmail()
+            && incoming().action == 'DOWNLOAD'
+            && exists(/databases/$(database)/documents/shares/$(incoming().documentId + '__' + emailKey(authEmailLower())))
+            && get(/databases/$(database)/documents/shares/$(incoming().documentId + '__' + emailKey(authEmailLower()))).data.ownerId == incoming().ownerId
+          )
+        );
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

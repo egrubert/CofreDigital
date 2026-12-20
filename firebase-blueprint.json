@@ -1,0 +1,567 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Perfil privado do usuário CofreOnline (PII restrita ao próprio dono).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID do Firebase Authentication."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Nome completo exibido na conta."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200,
+          "description": "E-mail principal da conta em minúsculas."
+        },
+        "cpf": {
+          "type": "string",
+          "maxLength": 14,
+          "pattern": "^([0-9]{11}|[0-9]{3}\\.[0-9]{3}\\.[0-9]{3}-[0-9]{2})?$",
+          "description": "CPF opcional do usuário."
+        },
+        "authProvider": {
+          "type": "string",
+          "enum": ["google", "password"],
+          "description": "Método de autenticação principal da conta."
+        },
+        "avatarUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "URL opcional da foto de perfil."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data/hora de criação (serverTimestamp)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data/hora da última atualização (serverTimestamp)."
+        }
+      },
+      "required": ["uid", "name", "email", "cpf", "authProvider", "avatarUrl", "createdAt", "updatedAt"]
+    },
+    "VaultDocument": {
+      "title": "VaultDocument",
+      "description": "Metadados leves de um documento ou nota do cofre digital (sem payload binário).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "ownerEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "storageKind": {
+          "type": "string",
+          "enum": ["upload", "editor"]
+        },
+        "fileName": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "mimeType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "fileSize": {
+          "type": "number"
+        },
+        "contentSummary": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "ruleType": {
+          "type": "string",
+          "enum": ["NONE", "ALL", "SOME", "DATE"]
+        },
+        "ruleStatus": {
+          "type": "string",
+          "enum": ["NONE", "PENDING", "RELEASED"]
+        },
+        "releaseAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "releaseAtTs": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "requiredApprovals": {
+          "type": "number"
+        },
+        "approvedCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "ownerName",
+        "ownerEmail",
+        "title",
+        "storageKind",
+        "fileName",
+        "mimeType",
+        "fileSize",
+        "contentSummary",
+        "ruleType",
+        "ruleStatus",
+        "releaseAt",
+        "requiredApprovals",
+        "approvedCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DocumentContent": {
+      "title": "DocumentContent",
+      "description": "Conteúdo isolado do documento (HTML do editor ou base64 até 500 KB).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "storageKind": {
+          "type": "string",
+          "enum": ["upload", "editor"]
+        },
+        "contentHtml": {
+          "type": "string",
+          "maxLength": 250000
+        },
+        "fileBase64": {
+          "type": "string",
+          "maxLength": 700000
+        },
+        "mimeType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "fileName": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "storageKind", "contentHtml", "fileBase64", "mimeType", "fileName", "createdAt", "updatedAt"]
+    },
+    "DocumentShare": {
+      "title": "DocumentShare",
+      "description": "Compartilhamento individual isolado por destinatário para evitar vazamento de e-mails entre terceiros.",
+      "type": "object",
+      "properties": {
+        "documentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "documentTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "storageKind": {
+          "type": "string",
+          "enum": ["upload", "editor"]
+        },
+        "fileName": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "mimeType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "fileSize": {
+          "type": "number"
+        },
+        "recipientEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "recipientCpf": {
+          "type": "string",
+          "maxLength": 14,
+          "pattern": "^([0-9]{11}|[0-9]{3}\\.[0-9]{3}\\.[0-9]{3}-[0-9]{2})?$"
+        },
+        "canView": {
+          "type": "boolean"
+        },
+        "canDownload": {
+          "type": "boolean"
+        },
+        "ruleType": {
+          "type": "string",
+          "enum": ["NONE", "ALL", "SOME", "DATE"]
+        },
+        "ruleStatus": {
+          "type": "string",
+          "enum": ["NONE", "PENDING", "RELEASED"]
+        },
+        "releaseAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "documentId",
+        "ownerId",
+        "ownerName",
+        "documentTitle",
+        "storageKind",
+        "fileName",
+        "mimeType",
+        "fileSize",
+        "recipientEmail",
+        "recipientCpf",
+        "canView",
+        "canDownload",
+        "ruleType",
+        "ruleStatus",
+        "releaseAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RuleApproval": {
+      "title": "RuleApproval",
+      "description": "Registro individual de aprovação vinculado a uma regra de liberação de documento.",
+      "type": "object",
+      "properties": {
+        "documentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "documentTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "approverEmail": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "approverCpf": {
+          "type": "string",
+          "maxLength": 14,
+          "pattern": "^([0-9]{11}|[0-9]{3}\\.[0-9]{3}\\.[0-9]{3}-[0-9]{2})?$"
+        },
+        "ruleType": {
+          "type": "string",
+          "enum": ["ALL", "SOME"]
+        },
+        "requiredApprovals": {
+          "type": "number"
+        },
+        "approved": {
+          "type": "boolean"
+        },
+        "approvedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "documentId",
+        "ownerId",
+        "ownerName",
+        "documentTitle",
+        "approverEmail",
+        "approverCpf",
+        "ruleType",
+        "requiredApprovals",
+        "approved",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Histórico de auditoria das ações realizadas sobre documentos do cofre.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "documentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "action": {
+          "type": "string",
+          "enum": ["UPLOAD", "CREATE_NOTE", "UPDATE_NOTE", "SHARE", "REVOKE_SHARE", "CREATE_RULE", "RELEASE_RULE", "APPROVE", "DOWNLOAD", "DELETE"]
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "actorId", "actorName", "documentId", "action", "details", "createdAt"]
+    },
+    "AdminAccount": {
+      "title": "AdminAccount",
+      "description": "Registro de contas com privilégio administrativo no CofreOnline.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "name", "role", "createdAt"]
+    },
+    "FreeTierConfig": {
+      "title": "FreeTierConfig",
+      "description": "Limites de segurança configuráveis pelo admin para manter o app dentro do plano gratuito.",
+      "type": "object",
+      "properties": {
+        "maxFileSizeBytes": { "type": "number" },
+        "maxDocsPerUser": { "type": "number" },
+        "maxBytesPerUser": { "type": "number" },
+        "maxGlobalBytes": { "type": "number" },
+        "dailyReadSoftCap": { "type": "number" },
+        "dailyWriteSoftCap": { "type": "number" },
+        "protectionEnabled": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "maxFileSizeBytes",
+        "maxDocsPerUser",
+        "maxBytesPerUser",
+        "maxGlobalBytes",
+        "dailyReadSoftCap",
+        "dailyWriteSoftCap",
+        "protectionEnabled",
+        "updatedAt"
+      ]
+    },
+    "UserQuota": {
+      "title": "UserQuota",
+      "description": "Uso acumulado de armazenamento e documentos por usuário no plano gratuito.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "storageBytes": { "type": "number" },
+        "documentsCount": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "storageBytes", "documentsCount", "updatedAt"]
+    },
+    "GlobalUsage": {
+      "title": "GlobalUsage",
+      "description": "Contadores globais de armazenamento e documentos usados pelo CofreOnline.",
+      "type": "object",
+      "properties": {
+        "totalStorageBytes": { "type": "number" },
+        "totalDocuments": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["totalStorageBytes", "totalDocuments", "updatedAt"]
+    },
+    "DailyUsage": {
+      "title": "DailyUsage",
+      "description": "Contadores estimados diários (fuso do Pacífico) de leituras, escritas e uploads.",
+      "type": "object",
+      "properties": {
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "readsCount": { "type": "number" },
+        "writesCount": { "type": "number" },
+        "uploadsCount": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["dateKey", "readsCount", "writesCount", "uploadsCount", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminAccount" },
+      "description": "Lista de UIDs com acesso administrativo ao painel do CofreOnline."
+    },
+    "/systemConfig/{configId}": {
+      "schema": { "$ref": "#/entities/FreeTierConfig" },
+      "description": "Configuração global de limites do plano gratuito (leitura por autenticados, escrita apenas admin)."
+    },
+    "/userQuotas/{userId}": {
+      "schema": { "$ref": "#/entities/UserQuota" },
+      "description": "Cota usada individualmente por cada usuário (privada ao titular e admin)."
+    },
+    "/systemUsage/{usageId}": {
+      "schema": { "$ref": "#/entities/GlobalUsage" },
+      "description": "Uso global acumulado de armazenamento e documentos."
+    },
+    "/usageDaily/{dateKey}": {
+      "schema": { "$ref": "#/entities/DailyUsage" },
+      "description": "Uso diário estimado para proteção da cota gratuita."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Perfis privados dos usuários (leitura e escrita restritas ao próprio dono)."
+    },
+    "/documents/{docId}": {
+      "schema": { "$ref": "#/entities/VaultDocument" },
+      "description": "Metadados dos documentos e notas do cofre."
+    },
+    "/documents/{docId}/content/{contentId}": {
+      "schema": { "$ref": "#/entities/DocumentContent" },
+      "description": "Conteúdo do documento (HTML ou base64 até 500 KB), separado para manter listagens leves."
+    },
+    "/shares/{shareId}": {
+      "schema": { "$ref": "#/entities/DocumentShare" },
+      "description": "Compartilhamentos individuais (ID determinístico docId__emailKey)."
+    },
+    "/approvals/{approvalId}": {
+      "schema": { "$ref": "#/entities/RuleApproval" },
+      "description": "Aprovações individuais vinculadas às regras TODOS/ALGUNS (ID determinístico docId__emailKey)."
+    },
+    "/activityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLog" },
+      "description": "Log de auditoria das ações do proprietário e aprovações."
+    }
+  }
+}
