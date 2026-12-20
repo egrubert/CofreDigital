@@ -10,6 +10,7 @@
 - Escopo e caminhos permitidos: <lista fechada>
 - Proibições: <o que não tocar; por padrão: deploy.sh 3.0, segredos, dados pessoais>
 - Critérios de aceite: <verificáveis, um por linha>
+- Ligação Deploy 4.0: <planId/planHash ↔ runId, ou n/a sem deploy>
 - Próximo passo: <responsável + gatilho que destrava>
 
 ## Eventos (append-only; correção é evento novo, falha não se apaga)

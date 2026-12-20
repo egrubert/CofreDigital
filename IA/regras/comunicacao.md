@@ -19,7 +19,7 @@ Documentação não é segurança técnica. Publicado não é aprovado; consenso
 Cinco tipos definidos; no piloto, `CLAIM`, `DELIVERY` e `REVIEW` são obrigatórios. `PROPOSAL` e `HANDOFF` ficam reservados até uma tarefa real pedir. São eventos append-only dentro do arquivo da tarefa, com referência curta `CFD-XXXX/TIPO@SHA`.
 
 - `PROPOSAL`: objetivo, justificativa, alternativas, riscos e decisão solicitada. Proposta não é autorização.
-- `CLAIM`: tarefa, instância, commit-base, caminhos, escopo e prazo. Claim é sinalização, não lock; expirado, alerta e bloqueia nova entrega até o proprietário ou a coordenação decidir, sem transferir posse sozinho.
+- `CLAIM`: tarefa, instância, commit-base, caminhos, escopo e prazo. Claim é sinalização, não lock nem bloqueio técnico; expirado, ele apenas alerta: nova entrega sobre o mesmo escopo deve aguardar decisão do proprietário ou da coordenação por regra organizacional, sem que o sistema impeça tecnicamente, e a expiração não transfere posse sozinha.
 - `DELIVERY`: commit, arquivos alterados, verificações com evidência, não verificados, limitações e próximo passo. Entrega não é aprovação.
 - `REVIEW`: revisão independente com contexto limpo, vendo só diff e critérios; commit revisado, veredito e achados A/B/C. Achado A exige consequência demonstrada com passo reproduzível, demonstrada pelo revisor.
 - `HANDOFF`: estado, contexto necessário, pendências, responsável e próximo passo, para sucessão sem depender do chat anterior.
