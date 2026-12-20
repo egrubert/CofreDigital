@@ -86,6 +86,23 @@ Pode ser utilizada em diferentes cenários: sócios e empresas, advogados e clie
 
 > **Observação sobre login por e-mail/senha:** o login com Google funciona imediatamente. Para habilitar também contas com e-mail e senha, ative o provedor **E-mail/senha** em *Authentication → Sign-in method* no Console do Firebase.
 
+## Deploy na Oracle Cloud Free Tier (Docker + Caddy HTTPS)
+
+O projeto já inclui `Dockerfile`, `docker-compose.yml`, `nginx.conf`, `.dockerignore` e `deploy.sh` assistido e idempotente (executa só o que falta, otimizado para VM Micro de 1 GB RAM, com firewall persistente e HTTPS automático opcional via DuckDNS + Caddy):
+
+```bash
+git clone https://github.com/edinhogrubert/cofreonline.git
+cd cofreonline
+chmod +x deploy.sh
+sudo ./deploy.sh
+```
+
+> Ao rodar novamente após uma atualização no Git, o script pergunta o que atualizar e preserva seu `.env` e domínio no Caddy.
+
+Após o deploy:
+1. Libere as portas **80** e **443** (e **3000**, se acessar por IP direto) na *Ingress Rule (VCN)* da Oracle Cloud.
+2. Adicione seu domínio/IP em **Firebase Console → Authentication → Settings → Authorized domains** para o login com Google funcionar normalmente.
+
 ## Gestão de Cotas Gratuitas
 
 Por padrão, o aplicativo opera com **metas seguras em 80%** dos limites gratuitos do Firestore:
