@@ -13,7 +13,7 @@ export function HomePage() {
           Guarde e compartilhe documentos com segurança
         </h1>
         <p className="text-base sm:text-lg text-[#52606d] max-w-2xl mx-auto mb-8 leading-relaxed">
-          Proteja seus arquivos importantes e redija seu testamento digital com controle de acesso
+          Proteja seus arquivos importantes e redija documentos digitais com controle de acesso
           e liberação por aprovação múltipla ou data programada.
         </p>
 

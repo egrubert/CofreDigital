@@ -8,7 +8,7 @@
 
 ## 1. Objetivo do Sistema
 
-O **CofreOnline** é uma aplicação web destinada a armazenar documentos importantes e testamentos digitais com controle rigoroso de acesso, permitindo ao titular compartilhar itens com pessoas de confiança e definir regras de liberação (imediata, por data ou mediante aprovação de terceiros), mantendo a operação dentro do plano gratuito do Firebase.
+O **CofreOnline** é uma aplicação web destinada a armazenar documentos importantes e notas digitais com controle rigoroso de acesso, permitindo ao titular compartilhar itens com pessoas de confiança e definir regras de liberação (imediata, por data ou mediante aprovação de terceiros), mantendo a operação dentro do plano gratuito do Firebase.
 
 ---
 
@@ -18,7 +18,7 @@ O **CofreOnline** é uma aplicação web destinada a armazenar documentos import
 - Autenticação via Google e e-mail/senha (Firebase Auth).
 - Perfil do usuário (nome e CPF opcional).
 - Upload de arquivos leves com compressão automática de imagens no navegador.
-- Editor de texto rico para notas e testamentos digitais.
+- Editor de texto rico para notas e documentos digitais.
 - Compartilhamento por e-mail com controle de visualização e download.
 - Regras de liberação: imediata (`NONE`), por data (`DATE`), todos aprovam (`ALL`) e quórum (`SOME`).
 - Registro de atividades (auditoria).
@@ -42,7 +42,7 @@ O **CofreOnline** é uma aplicação web destinada a armazenar documentos import
 | **RF-03** | Gestão de Perfil | Permitir ao usuário visualizar e atualizar nome e CPF (formatado e validado) em `/profile`. | Média | Implementado |
 | **RF-04** | Upload de Arquivos | Permitir envio de arquivos para o cofre pessoal com título opcional, respeitando o limite gratuito configurado (padrão `500 KB`). | Alta | Implementado |
 | **RF-05** | Compressão Automática de Imagens | Comprimir automaticamente imagens acima do limite máximo usando Canvas no navegador antes do upload, informando a redução de tamanho. | Alta | Implementado |
-| **RF-06** | Editor de Texto Rico | Permitir criar e editar notas/testamentos digitais em `/editor` com sanitização HTML contra XSS e atualização do resumo e tamanho. | Alta | Implementado |
+| **RF-06** | Editor de Texto Rico | Permitir criar e editar notas/documentos digitais em `/editor` com sanitização HTML contra XSS e atualização do resumo e tamanho. | Alta | Implementado |
 | **RF-07** | Listagem, Busca e Filtros | Exibir documentos próprios em `/documents` com busca por título/arquivo/resumo e filtro por status (`Todos`, `Sem regra`, `Pendentes`, `Liberados`). | Alta | Implementado |
 | **RF-08** | Download e Exclusão em Cascata | Permitir baixar o conteúdo original/HTML e excluir um documento removendo também seu conteúdo, compartilhamentos e aprovações associadas. | Alta | Implementado |
 | **RF-09** | Compartilhamento Controlado | Permitir compartilhar um documento com destinatários por e-mail (e CPF opcional) definindo permissões de visualizar e baixar, além de revogar acessos. | Alta | Implementado |

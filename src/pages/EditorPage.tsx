@@ -110,7 +110,7 @@ export function EditorPage() {
             Voltar para Meus Documentos
           </Link>
           <h1 className="text-2xl font-bold text-[#2c3e50]">
-            {docId ? 'Editar Documento Digital' : 'Novo Testamento / Nota Digital'}
+            {docId ? 'Editar Documento Digital' : 'Novo Documento / Nota Digital'}
           </h1>
         </div>
         <button
@@ -144,7 +144,7 @@ export function EditorPage() {
             maxLength={200}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Ex.: Instruções familiares e acessos importantes"
+            placeholder="Ex.: Contrato, instruções ou informações importantes"
             className="w-full px-3.5 py-2.5 text-base font-semibold text-[#2c3e50] border border-slate-300 rounded-md focus:border-[#2563eb] focus:outline-none"
           />
         </div>
@@ -216,7 +216,7 @@ export function EditorPage() {
           contentEditable={!loading}
           suppressContentEditableWarning
           onInput={(e) => setCharCount((e.currentTarget as HTMLDivElement).innerHTML.length)}
-          data-placeholder="Escreva aqui seu testamento digital, orientações ou informações importantes..."
+          data-placeholder="Escreva aqui seu documento digital, orientações ou informações importantes..."
           className="vault-prose min-h-[360px] p-6 focus:outline-none text-sm sm:text-base"
         />
       </div>

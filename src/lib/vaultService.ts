@@ -361,7 +361,7 @@ export async function saveEditorDocument(params: {
     MAX_SUMMARY_LENGTH,
   );
   const byteSize = Math.min(new Blob([safeHtml]).size, MAX_UPLOAD_BYTES);
-  const title = truncate(params.title.trim() || 'Testamento digital sem título', MAX_TITLE_LENGTH);
+  const title = truncate(params.title.trim() || 'Documento digital sem título', MAX_TITLE_LENGTH);
   const ownerEmail = normalizeEmail(auth.currentUser?.email || params.ownerProfile.email);
   const ownerName = truncate(params.ownerProfile.name || ownerEmail, MAX_NAME_LENGTH);
 

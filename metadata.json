@@ -1,6 +1,6 @@
 {
   "name": "CofreOnline",
-  "description": "Cofre e testamento digital para guardar documentos, controlar compartilhamentos e definir regras de liberação com aprovação múltipla ou por data.",
+  "description": "Cofre digital para guardar documentos, controlar compartilhamentos e definir regras de liberação com aprovação múltipla ou por data.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

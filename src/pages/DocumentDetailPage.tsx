@@ -429,7 +429,7 @@ export function DocumentDetailPage() {
                 required
                 value={recipientEmail}
                 onChange={(e) => setRecipientEmail(e.target.value)}
-                placeholder="herdeiro@exemplo.com"
+                placeholder="destinatario@exemplo.com"
                 className="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-md focus:border-[#2563eb] focus:outline-none"
               />
             </div>

@@ -1,13 +1,13 @@
 # CofreOnline
 
-Aplicação web de **cofre digital de documentos e testamento digital**, construída com foco em privacidade, controle de compartilhamento por regras de liberação e **operação 100% gratuita**.
+Aplicação web de **cofre digital de documentos**, construída com foco em privacidade, controle de compartilhamento por regras de liberação e **operação 100% gratuita**.
 
 ## Principais Funcionalidades
 
 - **Autenticação segura:** login com Google (pronto para uso) e fluxo de e-mail/senha via Firebase Authentication (com verificação de e-mail obrigatória para compartilhamentos e aprovações).
 - **Gestão de documentos:**
   - Upload de arquivos (até `500 KB`, com **compressão automática de imagens no navegador** antes do envio).
-  - Editor de texto rico integrado para criar e editar notas e testamentos digitais com sanitização segura contra XSS.
+  - Editor de texto rico integrado para criar e editar notas e documentos digitais com sanitização segura contra XSS.
 - **Compartilhamento controlado:** envio por e-mail (e CPF opcional) com permissões independentes de visualização e download.
 - **Regras de liberação:**
   - `NONE`: acesso imediato aos destinatários.
@@ -57,7 +57,7 @@ Aplicação web de **cofre digital de documentos e testamento digital**, constru
 - `/auth` — Login e cadastro (Google ou e-mail/senha).
 - `/documents` — Cofre pessoal, envio de arquivos, barra de espaço gratuito, aprovações pendentes e compartilhados comigo.
 - `/documents/:id` — Detalhes, compartilhamento, configuração de regras de liberação e histórico de auditoria.
-- `/editor` — Editor digital de notas e testamentos.
+- `/editor` — Editor digital de notas e documentos.
 - `/profile` — Perfil do usuário (nome e CPF).
 - `/admin` — Painel administrativo (Usuários, Documentos, Cotas Gratuitas, Administradores e Atividades).
 
