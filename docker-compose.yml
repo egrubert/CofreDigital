@@ -1,12 +1,21 @@
 services:
   cofreonline:
+    image: cofreonline:current
     build:
       context: .
       dockerfile: Dockerfile
+      args:
+        NODE_MAX_OLD_SPACE_MB: "${NODE_MAX_OLD_SPACE_MB:-768}"
     container_name: cofreonline
     restart: unless-stopped
     ports:
-      - "${PORT:-3000}:80"
+      - "${BIND_ADDR:-127.0.0.1}:${PORT:-3000}:80"
+    mem_limit: 128m
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
       interval: 30s

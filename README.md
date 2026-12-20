@@ -86,9 +86,9 @@ Pode ser utilizada em diferentes cenários: sócios e empresas, advogados e clie
 
 > **Observação sobre login por e-mail/senha:** o login com Google funciona imediatamente. Para habilitar também contas com e-mail e senha, ative o provedor **E-mail/senha** em *Authentication → Sign-in method* no Console do Firebase.
 
-## Deploy na Oracle Cloud Free Tier (Docker + Caddy HTTPS)
+## Deploy na Oracle Cloud Free Tier (Docker + Caddy HTTPS Modular)
 
-O projeto já inclui `Dockerfile`, `docker-compose.yml`, `nginx.conf`, `.dockerignore` e `deploy.sh` assistido e idempotente (executa só o que falta, otimizado para VM Micro de 1 GB RAM, com firewall persistente e HTTPS automático opcional via DuckDNS + Caddy):
+O projeto já inclui `Dockerfile`, `docker-compose.yml`, `nginx.conf`, `.dockerignore` e `deploy.sh` **v3.0** — pronto para conviver com outros projetos na mesma VM (detecta porta livre automaticamente e usa `/etc/caddy/sites/cofreonline.caddy` sem sobrescrever outros domínios):
 
 ```bash
 git clone https://github.com/edinhogrubert/cofreonline.git
@@ -97,10 +97,13 @@ chmod +x deploy.sh
 sudo ./deploy.sh
 ```
 
-> Ao rodar novamente após uma atualização no Git, o script pergunta o que atualizar e preserva seu `.env` e domínio no Caddy.
+Comandos rápidos após instalado:
+- `sudo ./deploy.sh --update` — baixa atualizações, constrói com segurança e faz rollback automático se algo falhar.
+- `sudo ./deploy.sh --rollback` — volta imediatamente para a versão anterior.
+- `sudo ./deploy.sh --status` — mostra saúde do container, RAM/Swap, disco, porta, domínio e commit ativo.
 
 Após o deploy:
-1. Libere as portas **80** e **443** (e **3000**, se acessar por IP direto) na *Ingress Rule (VCN)* da Oracle Cloud.
+1. Libere as portas **80** e **443** (e a porta escolhida, se acessar por IP direto) na *Ingress Rule (VCN)* da Oracle Cloud.
 2. Adicione seu domínio/IP em **Firebase Console → Authentication → Settings → Authorized domains** para o login com Google funcionar normalmente.
 
 ## Gestão de Cotas Gratuitas
