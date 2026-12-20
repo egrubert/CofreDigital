@@ -106,6 +106,10 @@ Após o deploy:
 1. Libere as portas **80** e **443** (e a porta escolhida, se acessar por IP direto) na *Ingress Rule (VCN)* da Oracle Cloud.
 2. Adicione seu domínio/IP em **Firebase Console → Authentication → Settings → Authorized domains** para o login com Google funcionar normalmente.
 
+### Deploy 4.0 (Híbrido para Automação por Agentes — Opcional)
+
+Mantendo o `deploy.sh` (v3.0) **intacto** e exclusivo para uso manual, o repositório inclui o **Deploy 4.0** (`deploy-v4.sh` e pasta `deploy4/`), com núcleo isolado em Python 3 (`python3 -I`, 100% gratuito), lock compartilhado com o v3.0, identidades revogáveis, aprovações por terminal ou assinatura SSH (`planHash` + anti-replay), API estritamente local e Caddy modular restrito. Consulte [`deploy4/README.md`](./deploy4/README.md) e [`deploy4/AGENT_CONTRACT.md`](./deploy4/AGENT_CONTRACT.md).
+
 ## Gestão de Cotas Gratuitas
 
 Por padrão, o aplicativo opera com **metas seguras em 80%** dos limites gratuitos do Firestore:
