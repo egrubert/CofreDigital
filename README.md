@@ -1,6 +1,8 @@
 # CofreOnline
 
-Aplicação web de **cofre digital de documentos**, construída com foco em privacidade, controle de compartilhamento por regras de liberação e **operação 100% gratuita**.
+Aplicação web para **guardar documentos e definir regras para liberar o acesso** (*acesso condicional a documentos*), com foco em privacidade e **operação 100% gratuita**.
+
+Pode ser utilizada em diferentes cenários: sócios e empresas, advogados e clientes, contratos com liberação por data, cuidadores e saúde, documentos de emergência ou planejamento familiar.
 
 ## Principais Funcionalidades
 

@@ -8,7 +8,7 @@
 
 ## 1. Objetivo do Sistema
 
-O **CofreOnline** é uma aplicação web destinada a armazenar documentos importantes e notas digitais com controle rigoroso de acesso, permitindo ao titular compartilhar itens com pessoas de confiança e definir regras de liberação (imediata, por data ou mediante aprovação de terceiros), mantendo a operação dentro do plano gratuito do Firebase.
+O **CofreOnline** é uma aplicação web de **acesso condicional a documentos**: permite guardar arquivos e notas digitais com segurança e definir regras claras para liberar o acesso a terceiros (imediato, por data programada ou mediante aprovação de responsáveis), operando dentro das cotas gratuitas do Firebase. Exemplos de uso incluem acordos entre sócios, advogado e cliente, contratos com prazo, apoio a cuidadores, documentos de emergência e planejamento familiar.
 
 ---
 

@@ -16,15 +16,16 @@ Este documento reúne ideias de evolução para o **CofreOnline** que agregam va
 ## 2. Organização e Experiência do Usuário
 
 - **Pastas ou categorias de documentos:** classificar itens em grupos como *Contratos*, *Saúde*, *Financeiro*, *Imóveis*, *Projetos* e *Anotações*, mantendo tudo como campo string leve em `documents/{docId}`.
-- **Modelos prontos para o Editor Digital:** templates gratuitos e editáveis (*Registro de Instruções*, *Lista de Contatos Importantes*, *Checklist de Documentos*, *Notas e Acordos*).
+- **Modelos por caso de uso (Editor Digital):** templates gratuitos e editáveis para mostrar os vários usos sem prender o app a um só (*Acordo entre Sócios*, *Entrega para Cliente*, *Checklist de Contrato*, *Orientações para Cuidadores*, *Registro de Emergência*).
 - **Favoritos e notas com prazo de revisão:** marcar documentos críticos e exibir alerta suave no painel quando um documento importante não é revisado há mais de 1 ano.
 - **Histórico de versões compacto:** guardar até as últimas 2 ou 3 versões de uma nota digital (respeitando o limite gratuito de espaço da conta).
 - **Modo impressão / "Salvar como PDF" estilizado:** folha de estilo de impressão limpa no navegador para que o usuário gere PDFs organizados sem depender de servidor.
 
 ---
 
-## 3. Evolução das Regras de Liberação e Compartilhamento
+## 3. Evolução das Regras de Liberação e Painel do Destinatário
 
+- **Painel do destinatário aprimorado:** visão dedicada e clara para quem recebe documentos ou solicitações de aprovação, mostrando o que está liberado, o que aguarda data e quais aprovações faltam (sem expor o conteúdo antes da liberação).
 - **Check-in de confirmação periódica:** permitir que o titular defina um intervalo opcional (ex.: 90 dias); ao abrir o app ele confirma com 1 clique, e se passar do prazo aparece alerta para os aprovadores vinculados ao acessarem suas contas.
 - **Mensagens personalizadas por destinatário:** incluir um texto curto de instrução/apresentação visível apenas para cada destinatário quando o documento for liberado.
 - **Pré-visualização embutida de imagens e PDFs leves:** exibir imagem diretamente dentro de `/documents/:id` antes do download, usando a URL blob local gerada a partir do base64 já carregado.

@@ -137,7 +137,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <footer className="bg-[#2c3e50] text-slate-300 mt-auto">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
           <span>© 2026 CofreOnline — Todos os direitos reservados</span>
-          <span>Seu cofre digital de documentos</span>
+          <span>Guarda segura e acesso condicional a documentos</span>
         </div>
       </footer>
     </div>

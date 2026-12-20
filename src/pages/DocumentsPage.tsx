@@ -451,7 +451,7 @@ export function DocumentsPage() {
               disabled={isAtDocLimit || isAtStorageLimit}
               value={customTitle}
               onChange={(e) => setCustomTitle(e.target.value)}
-              placeholder="Ex.: Escritura da residência"
+              placeholder="Ex.: Contrato, laudo ou documento importante"
               className="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-md focus:border-[#2563eb] focus:outline-none disabled:opacity-60"
             />
           </div>

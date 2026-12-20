@@ -1,6 +1,6 @@
 {
   "name": "CofreOnline",
-  "description": "Cofre digital para guardar documentos, controlar compartilhamentos e definir regras de liberação com aprovação múltipla ou por data.",
+  "description": "Guarde documentos com segurança e defina regras claras para liberar o acesso a terceiros: imediato, por data programada ou mediante aprovação.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
