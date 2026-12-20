@@ -91,8 +91,8 @@ Pode ser utilizada em diferentes cenários: sócios e empresas, advogados e clie
 O projeto já inclui `Dockerfile`, `docker-compose.yml`, `nginx.conf`, `.dockerignore` e `deploy.sh` **v3.0** — pronto para conviver com outros projetos na mesma VM (detecta porta livre automaticamente e usa `/etc/caddy/sites/cofreonline.caddy` sem sobrescrever outros domínios):
 
 ```bash
-git clone https://github.com/edinhogrubert/cofreonline.git
-cd cofreonline
+git clone https://github.com/egrubert/CofreDigital.git
+cd CofreDigital
 chmod +x deploy.sh
 sudo ./deploy.sh
 ```
